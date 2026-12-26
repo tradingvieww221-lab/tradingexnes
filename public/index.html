@@ -118,7 +118,8 @@ html[data-theme="light"] .pl{background:linear-gradient(160deg,#0b78c91a,var(--c
 #lab details.sec[data-sec="wr"]{border-left:3px solid #2dd4bf}
 #lab details.sec[data-sec="trend5m"]{border-left:3px solid #f472b6}
 #lab details.sec[data-sec="aiadapt"]{border-left:3px solid #818cf8}
-#lab details.sec[data-sec="god62"]>summary,#lab details.sec[data-sec="neo"]>summary,#lab details.sec[data-sec="macd"]>summary,#lab details.sec[data-sec="candle"]>summary,#lab details.sec[data-sec="wr"]>summary,#lab details.sec[data-sec="trend5m"]>summary,#lab details.sec[data-sec="aiadapt"]>summary{font-family:'Plus Jakarta Sans',sans-serif}
+#lab details.sec[data-sec="learn"]{border-left:3px solid #2dd4bf}
+#lab details.sec[data-sec="god62"]>summary,#lab details.sec[data-sec="neo"]>summary,#lab details.sec[data-sec="macd"]>summary,#lab details.sec[data-sec="candle"]>summary,#lab details.sec[data-sec="wr"]>summary,#lab details.sec[data-sec="trend5m"]>summary,#lab details.sec[data-sec="aiadapt"]>summary,#lab details.sec[data-sec="learn"]>summary{font-family:'Plus Jakarta Sans',sans-serif}
 .liveBadge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:linear-gradient(90deg,#0a9b6333,#0a9b6311);color:var(--up);border:1px solid #0a9b6355;letter-spacing:.04em}
 .liveBadge i{width:6px;height:6px;border-radius:50%;background:var(--up);animation:pu 1.6s infinite}
 /* ===== COMMAND CENTER (pemantauan multi-akun) + ikon profesional ===== */
@@ -177,6 +178,8 @@ html[data-theme="light"] .pl{background:linear-gradient(160deg,#0b78c91a,var(--c
 #ccRail .rp button:hover,#ccRail .rp button.on{background:var(--so);border-color:var(--bd)}
 #ccRail .rp button.on{color:var(--ac)}
 #ccRail .rp i{width:8px;height:8px;border-radius:2px;flex:none}
+/* Diminta pengguna 26 Des: shortcut navigasi dibuat selalu kelihatan di layar lebar (seperti kandidat desain), bukan disembunyikan di balik tombol ☰. Di layar sempit tetap seperti semula (tersembunyi, dibuka dengan tombol). */
+@media (min-width:900px){#ccRail .rp{display:flex}#ccRail .rt{display:none}}
 
 .ccWarn{border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);border-radius:10px;padding:8px 12px;font-size:12.5px;margin-top:10px}
 
@@ -788,6 +791,18 @@ function ccBindChart(){ccRail();const c=document.querySelector('#cc [data-ccchar
  svg.onmouseleave=()=>{tip.style.display='none';cur.setAttribute('opacity','0')}}
 function ccExpo(accs){const m={};accs.forEach(a=>((a.report&&a.report.positions)||[]).forEach(p=>{const k=p.s,o=m[k]=m[k]||{n:0,pr:0,b:0,s:0};o.n++;o.pr+=+p.pr||0;p.side==='BUY'?o.b++:o.s++}));const L=Object.entries(m).sort((x,y)=>y[1].n-x[1].n),mx=Math.max(1,...L.map(x=>x[1].n)),cur=(accs.find(a=>a.report)||{report:{}}).report.currency;
  return L.length?L.map(([s,o])=>`<div class="xb"><span>${symHTML(s)}</span><div class="bar2"><i style="width:${o.n/mx*100}%;background:${o.pr>=0?'var(--up)':'var(--dn)'}"></i></div><span class="mu" style="font-family:ui-monospace,monospace;font-size:11.5px">${o.n}× ${o.b?o.b+'B':''}${o.b&&o.s?'/':''}${o.s?o.s+'S':''} · <span class="${o.pr>=0?'up':'dn'}">${ccSg(Math.round(o.pr))}</span></span></div>`).join(''):`<div class="mu" style="padding:34px 0;text-align:center">Tidak ada posisi terbuka di semua akun.</div>`}
+// Eksposur per Simbol x Akun (matriks/heatmap, diminta pengguna 26 Des): baris = simbol, kolom = akun, warna = intensitas jumlah posisi terbuka.
+function ccExpoMatrix(accs){const perAcc={},syms=new Set();
+ accs.forEach(a=>{const m=perAcc[a.login]={};((a.report&&a.report.positions)||[]).forEach(p=>{syms.add(p.s);const o=m[p.s]=m[p.s]||{n:0,pr:0};o.n++;o.pr+=+p.pr||0})});
+ const symList=[...syms].sort();
+ if(!symList.length)return`<div class="mu" style="padding:34px 0;text-align:center">Tidak ada posisi terbuka di semua akun.</div>`;
+ const mx=Math.max(1,...symList.flatMap(s=>accs.map(a=>(perAcc[a.login][s]||{}).n||0)));
+ const head=accs.map((a,i)=>`<th style="padding:4px 6px;font-size:10px;font-weight:700;color:${CCC[i%CCC.length]};white-space:nowrap">${esc((a.name||String(a.login)).slice(0,10))}</th>`).join('');
+ const body=symList.map(s=>{
+  const cells=accs.map(a=>{const o=perAcc[a.login][s];const v=o?o.n:0,t=v/mx,bg=v?`rgba(56,189,248,${(0.14+t*0.6).toFixed(2)})`:'transparent',col=v&&o.pr<0?'var(--dn)':v?'var(--up)':'var(--mu)';
+   return`<td style="text-align:center;padding:7px 5px;background:${bg};border-radius:5px;font-size:11.5px;font-weight:${v?700:400};color:${v?col:'inherit'}" title="${v?v+'x, P/L berjalan '+ccSg(Math.round(o.pr)):'tidak ada posisi'}">${v||'·'}</td>`}).join('');
+  return`<tr><td style="padding:5px 6px;font-size:11.5px;font-weight:700;white-space:nowrap">${symHTML(s)}</td>${cells}</tr>`}).join('');
+ return`<div style="overflow-x:auto"><table style="width:100%;border-collapse:separate;border-spacing:3px"><tr><th></th>${head}</tr>${body}</table></div>`}
 function ccReadyPill(a){const r=a.readiness;if(!r)return`<span class="pill off">–</span>`;const c=r.verdict==='SIAP'?'ok':r.verdict==='LAYAK DICOBA'?'warn':r.verdict==='TIDAK DISARANKAN'?'bad':'off';return`<span class="pill ${c}" title="${esc(r.checks.map(x=>(x.ok===true?'✓ ':x.ok===false?'✗ ':'? ')+x.label).join('\n'))}">${r.verdict==='DATA KURANG'?r.n+'/30 trade':r.verdict}</span>`}
 function ccReady(a,cur){const r=a.readiness;if(!r)return`<div class="rd mu">Kesiapan dinilai setelah mode DRY-RUN atau LIVE dinyalakan. Mode LIVE bisa langsung dipilih kapan saja.</div>`;
  const pc=Math.min(100,r.n/30*100),vc=r.verdict==='SIAP'?'var(--up)':r.verdict==='LAYAK DICOBA'?'var(--wa)':r.verdict==='TIDAK DISARANKAN'?'var(--dn)':'var(--mu)',ic=x=>x===true?'<span class="up">✓</span>':x===false?'<span class="dn">✗</span>':'<span class="mu">○</span>';
@@ -799,12 +814,15 @@ function ccReady(a,cur){const r=a.readiness;if(!r)return`<div class="rd mu">Kesi
 function ccHTML(d){const A=d.accounts,rep=A.filter(a=>a.report),cur=(rep[0]||{report:{}}).report.currency,mixed=rep.some(a=>a.report.currency!==cur),eq=rep.reduce((x,a)=>x+(a.report.equity||0),0),pnl=rep.reduce((x,a)=>x+(a.pnlDay||0),0),d0=rep.reduce((x,a)=>x+(a.dayStart!=null?a.dayStart:(a.report.equity||0)),0),pp=d0>0?pnl/d0*100:null,act=rep.reduce((x,a)=>x+(a.report.active||0),0),cap=A.filter(a=>a.mode!=='off').reduce((x,a)=>x+(a.maxActive||0),0),on=A.filter(a=>a.online).length,nL=A.filter(a=>a.mode==='live').length,nD=A.filter(a=>a.mode==='dry').length;
  const S=ccSeries(A),spE=S?S.tot:null,warn=[];if(!d.autoEnabled)warn.push('AUTO_TRADE_ENABLED belum true');if(!d.ordersEnabled)warn.push('MT5_ORDERS_ENABLED belum true');if(!d.liveEnabled)warn.push('MT5_ALLOW_LIVE belum true (akun REAL akan diblokir)');
  const kc=(l,v,s,sp,col)=>`<div class="kc"><div class="kl">${l}</div><div class="kv" ${col?`style="color:${col}"`:''}>${v}</div><div class="ks">${s}</div>${sp||''}</div>`;
- const rows=A.map((a,i)=>{const r=a.report,[cl,cc,why]=ccCompl(a),lim=a.maxLossPct||3,loss=a.pnlDayPct!=null&&a.pnlDayPct<0?-a.pnlDayPct:0,mp=Math.min(100,loss/lim*100),v=(typeof labD!=='undefined'&&labD&&labD.rows||[]).find(x=>x.id===a.id);
+ const rows=A.map((a,i)=>{const r=a.report,[cl,cc,why]=ccCompl(a),lim=a.maxLossPct||3,loss=a.pnlDayPct!=null&&a.pnlDayPct<0?-a.pnlDayPct:0,mp=Math.min(100,loss/lim*100),v=(typeof labD!=='undefined'&&labD&&labD.rows||[]).find(x=>x.id===a.id),hist=(a.hist||[]).map(p=>p.e);
   return`<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${CCC[i%CCC.length]};margin-right:7px"></span><b>${esc(a.name||a.login)}</b><div class="mu" style="font-size:11px;margin-left:15px">${a.login}${r?' · '+esc(r.tradeMode||'')+' · '+esc((r.server||'').slice(0,18)):''}</div></td>
-  <td><span class="pill ${a.mode==='live'?'live':a.mode==='dry'?'dry':'off'}">${a.mode==='live'?'LIVE':a.mode==='dry'?'DRY-RUN':'OFF'}</span></td><td style="max-width:210px"><span style="font-size:12px">${esc((v?v.name:a.id).replace(/ \(.*$/,''))}</span><div class="mu" style="font-size:10.5px">${v?'WR '+v.wr+'% · '+v.n+' trade':''}</div></td>
+  <td><span class="pill ${a.mode==='live'?'live':a.mode==='dry'?'dry':'off'}">${a.mode==='live'?'LIVE':a.mode==='dry'?'DRY-RUN':'OFF'}</span></td>
   <td class="n">${r?ccN(r.equity,r.currency):'–'}</td><td class="n ${a.pnlDay>0?'up':a.pnlDay<0?'dn':''}">${a.pnlDay!=null?ccSg(Math.round(a.pnlDay))+'<div class="mu" style="font-size:10.5px">'+ccSg(a.pnlDayPct)+'%</div>':'–'}</td>
-  <td class="n">${r?(r.active||0)+' / '+a.maxActive:'–'}</td><td class="n">${a.riskPct}%</td>
+  <td>${hist.length>=2?ccSpark(hist,hist[hist.length-1]>=hist[0]?'#34d399':'#fb7185'):'<span class="mu">–</span>'}</td>
+  <td class="n">${v?v.wr+'%':'–'}</td><td class="n">${v?v.n:'–'}</td>
+  <td class="n">${a.riskPct}%</td>
   <td style="min-width:110px"><div style="display:flex;align-items:center;gap:8px">${ccGauge(mp,38)}<span class="mu" style="font-size:11px">${loss.toFixed(2)}%<br>batas ${lim}%</span></div></td>
+  <td style="max-width:190px"><span style="font-size:12px">${esc((v?v.name:a.id).replace(/ \(.*$/,''))}</span></td>
   <td>${ccReadyPill(a)}</td><td><span class="pill ${cc}" title="${esc(why)}">${cl}</span></td></tr>`}).join('');
  const vs=ccVariants();
  const cards=A.map((a,i)=>{const r=a.report,base=a.modal>0?a.modal:(r?r.equity:0),risk=Math.round(base*a.riskPct/100),opt=vs.some(v=>v.id===a.id)?vs:[{id:a.id,name:a.id},...vs];
@@ -824,8 +842,8 @@ function ccHTML(d){const A=d.accounts,rep=A.filter(a=>a.report),cur=(rep[0]||{re
  ${warn.length?`<div class="ccWarn"><b>Gerbang server:</b> ${warn.join(' · ')}. Order LIVE tidak akan keluar sampai ini diaktifkan di Netlify (Environment variables).</div>`:''}
  <div class="ccK" style="margin-top:10px">${kc('Total ekuitas',mixed?ccMixedSum(rep,'eq'):ccN(eq,cur),mixed?rep.length+' akun, mata uang campuran (dijumlah per mata uang)':rep.length+' akun melapor',ccSpark(spE,'#38bdf8'))}${kc('P/L hari ini',mixed?ccMixedSum(rep,'pnl'):ccSg(Math.round(pnl)),mixed?'per mata uang (akun campuran)':(pp!=null?ccSg(+pp.toFixed(2))+'% dari awal hari':'menunggu data'),ccSpark(spE?spE.map((v,i,ar)=>v-ar[0]):null,pnl>=0?'#34d399':'#fb7185'),pnl>0?'var(--up)':pnl<0?'var(--dn)':'')}${kc('Posisi aktif',act+' / '+(cap||'–'),'posisi + order di semua akun aktif')}${kc('Akun online',on+' / '+A.length,A.length-on>0?(A.length-on)+' akun tidak melapor':'semua EA terhubung',null,on===A.length&&A.length?'var(--up)':on?'var(--wa)':'var(--dn)')}${kc('Eksekusi',nL+' LIVE · '+nD+' DRY',(A.length-nL-nD)+' akun OFF',null,nL?'var(--dn)':'')}</div>
  <div class="ccG"><div class="cp"><h3>Arus ekuitas · perubahan % sejak awal data</h3><div class="sub">Garis putih = gabungan semua akun; garis berwarna = tiap akun</div>${ccChart(A)}</div>
- <div class="cp"><h3>Eksposur per simbol</h3><div class="sub">Posisi terbuka di semua akun · B = BUY, S = SELL · P/L berjalan</div>${ccExpo(A)}</div></div>
- <div class="cp" id="ccMat" style="margin-top:12px;overflow-x:auto"><h3>Matriks risiko akun</h3><div class="sub">Arahkan kursor ke status untuk melihat alasannya</div><table class="ccT"><tr><th>Akun</th><th>Mode</th><th>Varian</th><th class="n">Ekuitas</th><th class="n">P/L hari ini</th><th class="n">Aktif</th><th class="n">Risiko</th><th>Rugi harian</th><th>Kesiapan</th><th>Status</th></tr>${rows||'<tr><td colspan="10" class="mu" style="padding:20px;text-align:center">Belum ada akun. Pasang EA di MT5 tiap akun (lihat PANDUAN_MULTI_AKUN.md); akun muncul otomatis begitu EA melapor.</td></tr>'}</table></div></div>
+ <div class="cp"><h3>Eksposur per Simbol × Akun</h3><div class="sub">Jumlah posisi terbuka per akun · warna = intensitas, hijau/merah = P/L berjalan</div>${ccExpoMatrix(A)}</div></div>
+ <div class="cp" id="ccMat" style="margin-top:12px;overflow-x:auto"><h3>Matriks risiko akun</h3><div class="sub">Arahkan kursor ke status untuk melihat alasannya</div><table class="ccT"><tr><th>Akun</th><th>Mode</th><th class="n">Ekuitas</th><th class="n">P/L hari ini</th><th>Tren</th><th class="n">WR</th><th class="n">Trade</th><th class="n">Risiko</th><th>Rugi harian</th><th>Varian</th><th>Kesiapan</th><th>Status</th></tr>${rows||'<tr><td colspan="12" class="mu" style="padding:20px;text-align:center">Belum ada akun. Pasang EA di MT5 tiap akun (lihat PANDUAN_MULTI_AKUN.md); akun muncul otomatis begitu EA melapor.</td></tr>'}</table></div></div>
  <div id="ccAcs"><div class="acs">${cards}</div></div>`}
 async function ccLoad(post){if(ccBusy)return;ccBusy=true;try{ccD=await api('accounts',post?{method:'POST',body:JSON.stringify(post)}:{});const el=$('cc');if(!el)return;el.style.display='';const foc=el.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName);
  if(!el.firstChild){el.innerHTML=ccHTML(ccD);ccBindChart()}else{const t=document.createElement('div');t.innerHTML=ccHTML(ccD);$('ccTop').replaceWith(t.querySelector('#ccTop'));if(!foc&&!ccDirty)$('ccAcs').replaceWith(t.querySelector('#ccAcs'));ccBindChart()}}
@@ -1220,6 +1238,33 @@ function labCapInner8(){
  <div class="bar" style="margin:4px 0;flex-wrap:wrap">${fsel}<span class="mu">Klik 📜 untuk history trade tiap varian.</span></div>
  <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr class="mu" style="text-align:left"><th style="padding:4px 6px">Varian (urut hasil)</th><th>Trade</th><th>WR</th><th>Profit</th><th>Return</th><th>Max DD</th><th>P(edge)</th><th>Arah R/trade</th><th>Uji maju bersih</th><th>Kurva modal</th><th>Status data</th><th></th></tr>${body||'<tr><td class="mu" colspan="12">Belum ada data.</td></tr>'}${res.length>res2.length?`<tr><td colspan="12" style="padding:8px 6px"><button data-more8="all">Tampilkan semua ${res.length} varian (sekarang ${res2.length} teratas)</button></td></tr>`:(showAll&&res.length>25?`<tr><td colspan="12" style="padding:8px 6px"><button data-more8="25">Ringkas ke 25 teratas</button></td></tr>`:'')}</table></div>`;
 }
+// ---- Tab kesembilan: HASIL BELAJAR DARI HISTORI (250 varian, fam:'learn', 26 Des): dibangun langsung dari analisis 43.161 trade nyata (lab_history), bukan retrofit.
+// lrn001-125 = MACD cross (5 basis x 5 ambang volume x 5 ambang ADX), lrn126-250 = golden/death MA cross (5 pasangan MA x 5 jarak silang x 5 ambang volume).
+// Semua pakai syarat terkunci dari data: h1_ok 4-7, m15_ok 4-6 (rentang paling untung di 43.161 trade), wajib pola candlestick, EUR/USD+USD/JPY+GBP/USD dibuang.
+function labCapRefresh9(){const b=$('labCapBody9');if(b)b.innerHTML=labCapInner9()}
+function labCapInner9(){
+ const d=labD,all=d.rows.filter(r=>r.params&&r.params.fam==='learn'),kind=L('labFam9','all'),fl=all.filter(r=>kind==='all'||(kind==='macd'?(+r.id.slice(3))<=125:(+r.id.slice(3))>125)),modal=Math.max(1000,+L('labMod9',1000000)||1000000),rk=Math.min(20,Math.max(0.1,+L('labRk9',2)||2));
+ const res=fl.map(r=>{const cv=r.curve||[];let eq=modal,pk=modal,dd=0,prev=0;const pts=[modal];
+  cv.forEach(c=>{const R=c-prev;prev=c;eq=Math.max(0,eq*(1+rk/100*R));pts.push(eq);pk=Math.max(pk,eq);dd=Math.max(dd,pk>0?(pk-eq)/pk*100:0)});
+  return{r,eq,pts,dd,ret:(eq/modal-1)*100,n:cv.length}}).sort((a,b)=>b.ret-a.ret);
+ const spark=pts=>{if(pts.length<2)return'<span class="mu">–</span>';const w=100,h=26,mn=Math.min(...pts),mx=Math.max(...pts),sx=i=>i/(pts.length-1)*w,sy=v=>mx===mn?h/2:h-(v-mn)/(mx-mn)*(h-4)-2;
+  return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="${pts[pts.length-1]>=pts[0]?'#34d399':'#ff6178'}" stroke-width="1.7" points="${pts.map((v,i)=>sx(i).toFixed(1)+','+sy(v).toFixed(1)).join(' ')}"/></svg>`};
+ const mx=Math.max(1,...res.map(x=>Math.abs(x.ret))),sg=x=>(x>0?'+':'')+x;
+ const showAll=L('labLim9',25)==='all',selId=d.live&&d.live.id,res2=showAll?res:res.filter((x,i)=>i<25||x.r.id===selId||labOpenH[x.r.id]),body=res2.map(x=>{const r=x.r,up=x.eq>=modal,col=x.n?(up?'#34d399':'#ff6178'):'inherit',w=Math.min(100,Math.abs(x.ret)/mx*100),fw=r.fwd||{n:0},ok=r.n>=30&&x.ret>0&&r.exp>0&&(r.pPos||0)>=90,pc=r.pPos==null?'inherit':r.pPos>=90?'#34d399':r.pPos>=70?'#fbbf24':'#ff6178';
+  const tr1=`<tr><td style="padding:5px 6px"><b>${ok?'🏆 ':''}${esc(r.name)}</b> <span class="mu">${r.on?'':' · mati'}</span></td><td>${x.n}</td><td>${r.n?r.wr+'%':'–'}</td>
+  <td style="color:${col};font-weight:700;font-size:14px">${x.n?labRp(x.eq-modal):'–'}</td>
+  <td style="min-width:110px">${x.n?`<div style="display:flex;align-items:center;gap:6px"><div style="height:8px;width:${Math.max(4,w)}px;max-width:70px;border-radius:4px;background:${col}"></div><span style="color:${col}">${x.ret>0?'+':''}${x.ret.toFixed(1)}%</span></div>`:'–'}</td>
+  <td>${x.n?x.dd.toFixed(1)+'%':'–'}</td><td style="color:${pc}" title="${r.ciLo!=null?'rata-rata R 95%: '+r.ciLo+' s/d '+r.ciHi:''}">${r.pPos!=null?r.pPos+'%':'–'}</td><td style="font-size:12px;white-space:nowrap">${labDirHtml(r.byDir)}</td><td class="mu">${fw.n?fw.n+' trade, '+sg(fw.tot)+'R':'0'}</td><td>${spark(x.pts)}</td><td class="mu">${x.n<30?'data kurang ('+x.n+'/30)':ok?'lolos syarat awal':'belum meyakinkan'}</td><td style="white-space:nowrap"><button data-hist="${r.id}" style="padding:2px 8px">📜</button>${d.role==='owner'?` <button data-live="${r.id}" style="padding:2px 8px;${d.live&&d.live.id===r.id?'border-color:#34d399;color:#34d399':''}">${d.live&&d.live.id===r.id?(d.live.on?'<span class="liveBadge"><i></i>'+(d.live.dryRun?'DRY-RUN':'LIVE')+'</span>':'dipilih · mati'):'▶ Real'}</button>`:''}</td></tr>`;
+  return tr1+(labOpenH[r.id]?`<tr><td colspan="12" style="padding:4px 6px">${labHistHtml(r.id)}</td></tr>`:'')}).join('');
+ const fsel=`<select id="labFam9"><option value="all" ${kind==='all'?'selected':''}>Semua (${all.length})</option><option value="macd" ${kind==='macd'?'selected':''}>MACD cross (lrn001-125, ${all.filter(r=>(+r.id.slice(3))<=125).length})</option><option value="golden" ${kind==='golden'?'selected':''}>Golden/Death cross (lrn126-250, ${all.filter(r=>(+r.id.slice(3))>125).length})</option></select>`;
+ return`<div class="mu" style="margin:6px 0;line-height:1.5">250 varian baru: <b>📚 Hasil Belajar dari Histori</b> -- dibangun ulang dari nol memakai analisis 43.161 trade nyata (log 26 Des), bukan sekadar tambal varian lama. Temuan yang dikunci jadi syarat wajib di semua 250 varian ini: syarat H1 4-7 dan M15 4-6 (rentang paling untung di log, bukan rentang 3/5/6/8 yang justru rugi), wajib pola candlestick pendukung, EUR/USD+USD/JPY+GBP/USD dibuang (rugi besar berulang di log), BTC/XAU/ETH/BNB diprioritaskan. <b>lrn001-125</b> = MACD cross (5 basis KLASIK/CEPAT/KRIPTO-GESIT/HALUS/LAMBAT x 5 ambang volume x 5 ambang ADX). <b>lrn126-250</b> = silang MA golden/death (5 pasangan MA x 5 jarak silang minimum x 5 ambang volume). Tujuan akhir: WR 70%+ -- AI terus belajar dari log tiap kali diperbarui, varian yang masih rugi atau WR rendah+untung tipis di pembaruan berikutnya akan dibuang dan diganti lagi. <b>Masih hipotesis</b>, belum diuji maju.</div>
+ <div class="bar" style="margin:4px 0;flex-wrap:wrap">${fsel}<span class="mu">Klik 📜 untuk history trade tiap varian.</span></div>
+ <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr class="mu" style="text-align:left"><th style="padding:4px 6px">Varian (urut hasil)</th><th>Trade</th><th>WR</th><th>Profit</th><th>Return</th><th>Max DD</th><th>P(edge)</th><th>Arah R/trade</th><th>Uji maju bersih</th><th>Kurva modal</th><th>Status data</th><th></th></tr>${body||'<tr><td class="mu" colspan="12">Belum ada data.</td></tr>'}${res.length>res2.length?`<tr><td colspan="12" style="padding:8px 6px"><button data-more9="all">Tampilkan semua ${res.length} varian (sekarang ${res2.length} teratas)</button></td></tr>`:(showAll&&res.length>25?`<tr><td colspan="12" style="padding:8px 6px"><button data-more9="25">Ringkas ke 25 teratas</button></td></tr>`:'')}</table></div>`;
+}
+function labCapHtml9(){const modal=+L('labMod9',1000000)||1000000,rk=+L('labRk9',2)||2;
+ return`<div style="margin-top:10px;padding:10px;border:1px solid rgba(45,212,191,.35);border-radius:12px;background:rgba(45,212,191,.05)"><b style="font-size:15px">💰 Proyeksi jika memakai modal Anda</b>
+ <div class="bar" style="margin:6px 0;flex-wrap:wrap;gap:6px"><span class="mu">Modal Rp</span><input id="labMod9" type="number" min="1000" step="100000" value="${modal}" style="width:130px"><span class="mu">Risiko per trade %</span><input id="labRk9" type="number" min="0.1" max="20" step="0.5" value="${rk}" style="width:70px"></div>
+ <div id="labCapBody9">${labCapInner9()}</div></div>`}
 function labCapHtml8(){const modal=+L('labMod8',1000000)||1000000,rk=+L('labRk8',2)||2;
  return`<div style="margin-top:10px;padding:10px;border:1px solid rgba(129,140,248,.35);border-radius:12px;background:rgba(129,140,248,.05)"><b style="font-size:15px">💰 Proyeksi jika memakai modal Anda</b>
  <div class="bar" style="margin:6px 0;flex-wrap:wrap;gap:6px"><span class="mu">Modal Rp</span><input id="labMod8" type="number" min="1000" step="100000" value="${modal}" style="width:130px"><span class="mu">Risiko per trade %</span><input id="labRk8" type="number" min="0.1" max="20" step="0.5" value="${rk}" style="width:70px"></div>
@@ -1263,6 +1308,8 @@ function labRender(){
  const t5Html=t5All.length?secWrap('trend5m','🚀 MACD Ikut Tren (M5 asli)','250 varian: MACD/golden-death cross di M5 asli, arah tren wajib M15, H1/H4 acuan tambahan. Dirancang bisa dipakai real.',`${own?labLiveHtml():''}${labCapHtml7()}`,true):'';
  const ai8All=rows.filter(r=>r.params&&r.params.fam==='aiadapt');
  const ai8Html=ai8All.length?secWrap('aiadapt','🧠 AI Adaptif (MACD+Pola+Volume)','270 varian: pola candlestick wajib hanya saat ranging (ADX rendah), ditambah gerbang volume tick -- utamakan MACD; termasuk God62 dihidupkan kembali.',`${own?labLiveHtml():''}${labCapHtml8()}`,true):'';
+ const lrnAll=rows.filter(r=>r.params&&r.params.fam==='learn');
+ const lrnHtml=lrnAll.length?secWrap('learn','📚 Hasil Belajar dari Histori','250 varian dibangun ulang dari analisis 43.161 trade nyata -- syarat H1/M15/pola/volume terbaik dikunci dari awal. Target WR 70%+, terus belajar tiap pembaruan.',`${own?labLiveHtml():''}${labCapHtml9()}`,true):'';
  const neoAll=rows.filter(r=>r.params&&r.params.fam==='neo');
  const neoHtml=neoAll.length?secWrap('neo','🚀 Uji Trading Upgrade AI','200 varian lanjutan MACD (golden/death cross + MACD multi-acuan) lintas M15/M30/H1/H4. Tabel terpisah, mekanisme sama: paper dulu, lalu bisa "▶ Real".',`${own?labLiveHtml():''}${labCapHtml2()}`,true):'';
  const recent=(d.log||[]).slice(0,12).map(l=>`<div class="mu">${new Date(l.t).toLocaleTimeString()} · <b>${esc(l.s)}</b> ${esc(l.m)}</div>`).join('')||'<div class="mu">Belum ada aktivitas.</div>';
@@ -1279,6 +1326,7 @@ function labRender(){
  ${wrHtml}
  ${t5Html}
  ${ai8Html}
+ ${lrnHtml}
  ${neoHtml}
  ${mdHtml}
  ${candleHtml}
@@ -1294,6 +1342,7 @@ function labRender(){
   const m6=$('labMod6'),k6b=$('labRk6'),upd6=()=>{S('labMod6',+m6.value||1000000);S('labRk6',+k6b.value||2);labCapRefresh6()};if(m6)m6.oninput=upd6;if(k6b)k6b.oninput=upd6;
   const m7=$('labMod7'),k7b=$('labRk7'),upd7=()=>{S('labMod7',+m7.value||1000000);S('labRk7',+k7b.value||2);labCapRefresh7()};if(m7)m7.oninput=upd7;if(k7b)k7b.oninput=upd7;
   const m8=$('labMod8'),k8b=$('labRk8'),upd8=()=>{S('labMod8',+m8.value||1000000);S('labRk8',+k8b.value||2);labCapRefresh8()};if(m8)m8.oninput=upd8;if(k8b)k8b.oninput=upd8;
+  const m9=$('labMod9'),k9b=$('labRk9'),upd9=()=>{S('labMod9',+m9.value||1000000);S('labRk9',+k9b.value||2);labCapRefresh9()};if(m9)m9.oninput=upd9;if(k9b)k9b.oninput=upd9;
   const cb=$('labCapBody');if(cb){cb.onchange=e=>{if(e.target.id==='labFam'){S('labFam',e.target.value);labCapRefresh()}};
    cb.onclick=e=>{const h=e.target.closest('[data-hist]'),c=e.target.closest('[data-csv]'),lv=e.target.closest('[data-live]'),mo=e.target.closest('[data-more]');if(mo){S('labLim',mo.dataset.more==='all'?'all':25);labCapRefresh();return}if(lv){lv.textContent='⏳ Memilih…';lv.disabled=true;labPickLive(lv.dataset.live);return}if(c){labCsv(c.dataset.csv);return}if(h){const id=h.dataset.hist;labOpenH[id]=!labOpenH[id];labCapRefresh();labCapRefresh2();labCapRefresh3();if(labOpenH[id])labLoadHist(id)}};
    Object.keys(labOpenH).filter(k2=>labOpenH[k2]).forEach(k2=>labLoadHist(k2))}
@@ -1310,6 +1359,8 @@ function labRender(){
    cb7.onclick=e=>{const h=e.target.closest('[data-hist]'),c=e.target.closest('[data-csv]'),lv=e.target.closest('[data-live]'),mo=e.target.closest('[data-more7]');if(mo){S('labLim7',mo.dataset.more7==='all'?'all':25);labCapRefresh7();return}if(lv){lv.textContent='⏳ Memilih…';lv.disabled=true;labPickLive(lv.dataset.live);return}if(c){labCsv(c.dataset.csv);return}if(h){const id=h.dataset.hist;labOpenH[id]=!labOpenH[id];labCapRefresh7();if(labOpenH[id])labLoadHist(id)}}}
   const cb8=$('labCapBody8');if(cb8){cb8.onchange=e=>{if(e.target.id==='labFam8'){S('labFam8',e.target.value);labCapRefresh8()}};
    cb8.onclick=e=>{const h=e.target.closest('[data-hist]'),c=e.target.closest('[data-csv]'),lv=e.target.closest('[data-live]'),mo=e.target.closest('[data-more8]');if(mo){S('labLim8',mo.dataset.more8==='all'?'all':25);labCapRefresh8();return}if(lv){lv.textContent='⏳ Memilih…';lv.disabled=true;labPickLive(lv.dataset.live);return}if(c){labCsv(c.dataset.csv);return}if(h){const id=h.dataset.hist;labOpenH[id]=!labOpenH[id];labCapRefresh8();if(labOpenH[id])labLoadHist(id)}}}
+  const cb9=$('labCapBody9');if(cb9){cb9.onchange=e=>{if(e.target.id==='labFam9'){S('labFam9',e.target.value);labCapRefresh9()}};
+   cb9.onclick=e=>{const h=e.target.closest('[data-hist]'),c=e.target.closest('[data-csv]'),lv=e.target.closest('[data-live]'),mo=e.target.closest('[data-more9]');if(mo){S('labLim9',mo.dataset.more9==='all'?'all':25);labCapRefresh9();return}if(lv){lv.textContent='⏳ Memilih…';lv.disabled=true;labPickLive(lv.dataset.live);return}if(c){labCsv(c.dataset.csv);return}if(h){const id=h.dataset.hist;labOpenH[id]=!labOpenH[id];labCapRefresh9();if(labOpenH[id])labLoadHist(id)}}}
   const ap=$('lvApply'),sp2=$('lvStop');
   if(ap)ap.onclick=()=>{const live={on:$('lvOn').checked,dryRun:$('lvDry').checked,skipGate:true,strictGate:$('lvSkip').checked,modal:+$('lvModal').value||0,riskPct:+$('lvRisk').value||1,lotMode:$('lvMode').value,maxSlCostPct:+$('lvPlaf').value||30,maxActive:+$('lvMax').value||1};
    if(live.on&&!live.dryRun&&!confirm('Mode LIVE akan mengirim order REAL ke akun MT5 Anda mengikuti varian ini, dengan risiko '+live.riskPct+'% per trade. Hasil uji varian masih sedikit dan simulasi tidak menjamin hasil nyata. Lanjutkan?'))return;
