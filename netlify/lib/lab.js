@@ -187,6 +187,8 @@ function stepFlip(st, id, P, cfg, sym, g, v, specs, asset, vh = []) {
   if (P.sess && !inSess(P, lastT)) { ev(st, id, `${sym} flip ${state} dilewati: di luar sesi ${P.sess[0]}-${P.sess[1]}`); return; }
   if (P.erMin > 0) { const er = effRatio(v, 20); if (er < P.erMin) { ev(st, id, `${sym} flip ${state} dilewati: pasar sideways (efisiensi ${er.toFixed(2)} < ${P.erMin})`); return; } }
   if (P.volX > 0) { const k = (P.confirmN || 0) + 1; let mx = 0; for (let i = v.length - k; i < v.length; i++) if (i >= 0) mx = Math.max(mx, volRatio(v, i).r); if (mx < P.volX) { ev(st, id, `${sym} flip ${state} dilewati: volume ${mx.toFixed(2)}x < ${P.volX}x`); return; } }
+  // Perbaikan God62 (diminta pengguna 26 Des): gerbang pola candlestick, dipakai juga di stepAdapt/stepMacd. Opsional -- P.patternGate tidak diset di 7 varian g62 lama, jadi perilakunya sama persis.
+  if (P.patternGate && !patternOk(v, state, P.patternWin || 3)) { ev(st, id, `${sym} flip ${state} dilewati: belum ada pola candlestick ${state === 'BUY' ? 'bullish' : 'bearish'} pendukung (filter God62 diperkuat)`); return; }
   const unit = P.riskAtr * A, buy = state === 'BUY', sl0 = +(buy ? price - unit : price + unit).toFixed(d), tp0 = P.hardSl && P.tpR > 0 ? +(buy ? price + P.tpR * unit : price - P.tpR * unit).toFixed(d) : null;
   st.open[id].push({ s: sym, a: asset, dir: state, entry: price, sl: P.hardSl ? sl0 : null, sl0, tp: tp0, tOpen: Date.now(), t0: lastT, lastT, bars: 0, cost: costOf(specs, sym, unit, cfg.costR), hOk: g.h.ok, mOk: g.m.ok, be: false, atr: A, hard: !!P.hardSl, sig: 'flip' });
   ev(st, id, `${sym} FLIP → ${state} @${price}${P.hardSl ? ' SL ' + sl0 : ' (tanpa SL)'}${tp0 != null ? ' TP ' + tp0 : ''} (candle ${lastT})`);
@@ -545,6 +547,7 @@ function evalMacd(P, sym, v, vh, specs, cfg, v5) {
   const patOk = names.length > 0; out.patterns = names;
   if (P.patternGate) out.m15.push([`Pola candlestick ${dir === 'BUY' ? 'bullish' : 'bearish'} dalam ${out.win} candle (${patOk ? names.join(', ') : 'belum ada'})`, patOk, 1]);
   else if (P.patternAdaptive) out.m15.push([trending ? `Pola candlestick tidak wajib, tren kuat (${patOk ? 'ada: ' + names.join(', ') : 'tidak ada'})` : `Pola candlestick ${dir === 'BUY' ? 'bullish' : 'bearish'} dalam ${out.win} candle (${patOk ? names.join(', ') : 'belum ada'})`, trending ? true : patOk, trending ? 0 : 1]);
+  if (P.volMin > 0) { const vr = trigBars.length > 20 ? volRatio(trigBars, trigBars.length - 1) : null; const volOk = !!(vr && vr.r >= P.volMin); out.vol = vr ? +vr.r.toFixed(2) : null; out.m15.push([`Volume ${out.trigger} ${vr ? vr.r.toFixed(2) : '–'}x >= ${P.volMin}x${vr && !vr.real ? ' (estimasi, broker tak kirim tick volume)' : ''}`, volOk, 1]); }
   out.m15.push([`ATR ${out.trigger === 'M15' ? 'M15' : P.unit.toUpperCase()} valid; SL = ${P.riskAtr}x ATR (${Aref > 0 ? +unit.toPrecision(4) : '–'})`, Aref > 0, 1]);
   out.m15.push([`Keluar: ${P.exit === 'macdx' ? 'MACD ' + out.trigger + ' berbalik arah' : P.exit}${P.beR > 0 ? ' · SL geser BE di +' + P.beR + 'R' : ''}${P.tpR > 0 ? ' · TP ' + P.tpR + 'R' : ' · tanpa TP tetap'}`, true, 0]);
   const buy = dir === 'BUY', dd = price > 1000 ? 2 : price > 100 ? 3 : 5;
@@ -617,6 +620,12 @@ function stepMacd(st, id, P, cfg, sym, g, v, specs, asset, vh = [], v5 = null) {
   if (P.patternAdaptive) { // "profesional trader menyesuaikan kondisi": tren kuat (ADX tinggi) -> percaya MACD saja; ranging -> wajib pola candlestick
     const padx = P.patternAdaptive, adxBars = tfBarsOf(padx.tf || 'h1', v, vh, h4, m30, m5), adxv = adxOf(adxBars.slice(0, -1), 14), trending = adxv != null && adxv >= (padx.adxMin || 20);
     if (!trending && !patternOk(tfBarsOf(P.triggerTf, v, vh, h4, m30, m5), dir, P.patternWin || 3)) { why(`pasar ranging (ADX ${adxv != null ? adxv.toFixed(1) : '–'} < ${padx.adxMin || 20}) dan belum ada pola candlestick pendukung`); return; }
+  }
+  // Varian AI Adaptif (MACD+Candle+Volume): konfirmasi partisipasi pasar pakai rasio volume tick nyata (atau estimasi bila broker tak kirim tick volume -- lihat volRatio).
+  // Opsional (P.volMin tidak diset = 0 = tidak aktif, tidak mengubah 1350+ varian lama).
+  if (P.volMin > 0) {
+    const volBars = tfBarsOf(P.triggerTf, v, vh, h4, m30, m5), vr = (volBars && volBars.length > 20) ? volRatio(volBars, volBars.length - 1) : null;
+    if (!vr || !(vr.r >= P.volMin)) { why(`volume ${vr ? vr.r.toFixed(2) : '–'}x < ${P.volMin}x di ${P.triggerTf.toUpperCase()} (partisipasi pasar lemah${vr && !vr.real ? ', estimasi' : ''})`); return; }
   }
   if (P.h1OkRange && !(hNow != null && hNow >= P.h1OkRange[0] && hNow <= P.h1OkRange[1])) { why(`h1_ok ${hNow} di luar rentang ${P.h1OkRange[0]}-${P.h1OkRange[1]} (filter perbaikan WR)`); return; }
   if (P.m15OkRange && !(mNow != null && mNow >= P.m15OkRange[0] && mNow <= P.m15OkRange[1])) { why(`m15_ok ${mNow} di luar rentang ${P.m15OkRange[0]}-${P.m15OkRange[1]} (filter perbaikan WR)`); return; }
