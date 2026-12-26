@@ -499,6 +499,71 @@ function candlePatterns(bars) {
     if (!c2.up && midSmall && c0.up && c0.body > 0.5 * c2.body && c0.c > (c2.o + c2.c) / 2 && tr3 === 'down') out.push({ name: c1.body <= 0.1 * c1.range ? 'Morning Doji Star' : 'Morning Star', dir: 'BUY' });
     if (c2.up && midSmall && !c0.up && c0.body > 0.5 * c2.body && c0.c < (c2.o + c2.c) / 2 && tr3 === 'up') out.push({ name: c1.body <= 0.1 * c1.range ? 'Evening Doji Star' : 'Evening Star', dir: 'SELL' });
   }
+  // ============================================================
+  // Pola tambahan dari Nison "Japanese Candlestick Charting Techniques" 2nd Ed. (dipelajari 27 Des, acuan Glosarium A).
+  // ============================================================
+  // -- Belt-hold lines (candle tunggal, "shaven" di satu sisi) --
+  if (c0.body >= 0.6 * c0.range) {
+    if (c0.up && c0.lw <= 0.05 * c0.range && tr === 'down') out.push({ name: 'Bullish Belt-Hold', dir: 'BUY' });
+    if (!c0.up && c0.uw <= 0.05 * c0.range && tr === 'up') out.push({ name: 'Bearish Belt-Hold', dir: 'SELL' });
+  }
+  // -- Dragonfly / Gravestone doji (varian arah dari doji umum) --
+  if (tinyBody && c0.uw <= 0.1 * c0.range && c0.lw >= 0.6 * c0.range && tr === 'down') out.push({ name: 'Dragonfly Doji', dir: 'BUY' });
+  if (tinyBody && c0.lw <= 0.1 * c0.range && c0.uw >= 0.6 * c0.range && tr === 'up') out.push({ name: 'Gravestone Doji', dir: 'SELL' });
+  if (n >= 2) {
+    const c1 = ctx(bars, i - 1);
+    // -- Harami Cross (harami dengan doji di candle kedua -- "petrifying pattern") --
+    if (!c1.up && tinyBody && Math.max(c0.o, c0.c) <= Math.max(c1.o, c1.c) && Math.min(c0.o, c0.c) >= Math.min(c1.o, c1.c) && c1.body > 0.5 * c1.range && tr === 'down') out.push({ name: 'Bullish Harami Cross', dir: 'BUY' });
+    if (c1.up && tinyBody && Math.max(c0.o, c0.c) <= Math.max(c1.o, c1.c) && Math.min(c0.o, c0.c) >= Math.min(c1.o, c1.c) && c1.body > 0.5 * c1.range && tr === 'up') out.push({ name: 'Bearish Harami Cross', dir: 'SELL' });
+    // -- Counterattack lines (meeting lines): gap kuat lalu tutup ~sama dengan close candle sebelumnya --
+    if (!c1.up && c0.up && c0.o < c1.l && Math.abs(c0.c - c1.c) <= 0.1 * c1.range && tr === 'down') out.push({ name: 'Bullish Counterattack Line', dir: 'BUY' });
+    if (c1.up && !c0.up && c0.o > c1.h && Math.abs(c0.c - c1.c) <= 0.1 * c1.range && tr === 'up') out.push({ name: 'Bearish Counterattack Line', dir: 'SELL' });
+    // -- Separating lines (kelanjutan tren): open sama dengan candle sebelumnya (warna lawan), lanjut arah tren --
+    if (tr === 'up' && !c1.up && c0.up && Math.abs(c0.o - c1.o) <= 0.08 * c1.range && c0.body > 0.4 * c0.range) out.push({ name: 'Bullish Separating Line', dir: 'BUY' });
+    if (tr === 'down' && c1.up && !c0.up && Math.abs(c0.o - c1.o) <= 0.08 * c1.range && c0.body > 0.4 * c0.range) out.push({ name: 'Bearish Separating Line', dir: 'SELL' });
+    // -- Windows (gap Barat): celah naik/turun sebagai sinyal kelanjutan --
+    if (c0.l > c1.h) out.push({ name: 'Rising Window', dir: 'BUY' });
+    if (c0.h < c1.l) out.push({ name: 'Falling Window', dir: 'SELL' });
+    // -- Thrusting / On-Neck / In-Neck line: candle putih yang KELIHATAN bullish tapi sebenarnya kelanjutan bearish di downtren --
+    if (tr === 'down' && !c1.up && c0.up && c0.o < c1.l && c0.c > c1.l && c0.c < c1.o && c0.c < (c1.o + c1.c) / 2 + 0.15 * c1.range) out.push({ name: 'Thrusting/On-Neck/In-Neck Line', dir: 'SELL' });
+  }
+  if (n >= 3) {
+    const c1 = ctx(bars, i - 1), c2 = ctx(bars, i - 2), tr3b = trendBefore(bars, i - 2, 5);
+    // -- Three Black Crows (3 candle hitam panjang, close makin rendah, dekat low sesi) --
+    if (!c2.up && !c1.up && !c0.up && c2.body >= 0.55 * c2.range && c1.body >= 0.55 * c1.range && c0.body >= 0.55 * c0.range && c1.c < c2.c && c0.c < c1.c && c2.lw <= 0.2 * c2.range && c1.lw <= 0.2 * c1.range && c0.lw <= 0.2 * c0.range && tr3b !== 'down') out.push({ name: 'Three Black Crows', dir: 'SELL' });
+    // -- Three (Advancing) White Soldiers / Advance Block --
+    if (c2.up && c1.up && c0.up && c2.body >= 0.5 * c2.range && c1.body >= 0.35 * c1.range && c0.body >= 0.25 * c0.range && c1.c > c2.c && c0.c > c1.c && c2.uw <= 0.25 * c2.range && tr3b !== 'up') {
+      const weakening = c0.body < 0.7 * c1.body || c0.uw > 0.3 * c0.range || c1.uw > 0.3 * c1.range;
+      if (weakening) out.push({ name: 'Advance Block (peringatan lemah)', dir: 'SELL' });
+      else if (c1.body >= 0.55 * c1.range && c0.body >= 0.55 * c0.range && c1.uw <= 0.2 * c1.range && c0.uw <= 0.2 * c0.range) out.push({ name: 'Three Advancing White Soldiers', dir: 'BUY' });
+    }
+    // -- Upside Gap Two Crows (kelanjutan bearish setelah uptren) --
+    if (c2.up && !c1.up && c1.l > c2.c && !c0.up && c0.o > c1.o && c0.c < c1.c && c0.c > c2.c && tr3b === 'up') out.push({ name: 'Upside Gap Two Crows', dir: 'SELL' });
+    // -- Tasuki gap (naik/turun): celah lalu candle lawan arah yang tak menutup penuh celahnya --
+    if (c1.up && c1.l > c2.h && !c0.up && c0.o > c1.o && c0.c < c1.o && c0.c > c2.h) out.push({ name: 'Upside Gapping Tasuki', dir: 'BUY' });
+    if (!c1.up && c1.h < c2.l && c0.up && c0.o < c1.o && c0.c > c1.o && c0.c < c2.l) out.push({ name: 'Downside Gapping Tasuki', dir: 'SELL' });
+    // -- Tri-Star (3 doji berturut membentuk formasi morning/evening star, amat langka) --
+    if (c2.body <= 0.12 * c2.range && c1.body <= 0.12 * c1.range && c0.body <= 0.12 * c0.range) {
+      if (Math.max(c1.o, c1.c) < Math.min(c2.o, c2.c) && Math.min(c1.o, c1.c) < Math.min(c0.o, c0.c) && tr3b === 'down') out.push({ name: 'Tri-Star (Bottom)', dir: 'BUY' });
+      if (Math.min(c1.o, c1.c) > Math.max(c2.o, c2.c) && Math.max(c1.o, c1.c) > Math.max(c0.o, c0.c) && tr3b === 'up') out.push({ name: 'Tri-Star (Top)', dir: 'SELL' });
+    }
+  }
+  if (n >= 5) {
+    const c4 = ctx(bars, i - 4), c3 = ctx(bars, i - 3), c2 = ctx(bars, i - 2), c1 = ctx(bars, i - 1);
+    const within = (x, lo, hi) => Math.max(x.o, x.c) <= hi && Math.min(x.o, x.c) >= lo;
+    // -- Rising Three Methods (kelanjutan bullish, 5 candle) --
+    if (c4.up && c4.body >= 0.55 * c4.range) {
+      const lo = Math.min(c4.o, c4.c), hi = Math.max(c4.o, c4.c);
+      const smallsOk = [c3, c2, c1].every(x => x.body <= 0.5 * c4.body && within(x, lo, hi));
+      if (smallsOk && c0.up && c0.c > hi && c0.body >= 0.4 * c4.range) out.push({ name: 'Rising Three Methods', dir: 'BUY' });
+    }
+    // -- Falling Three Methods (kelanjutan bearish, 5 candle) --
+    if (!c4.up && c4.body >= 0.55 * c4.range) {
+      const lo = Math.min(c4.o, c4.c), hi = Math.max(c4.o, c4.c);
+      const smallsOk = [c3, c2, c1].every(x => x.body <= 0.5 * c4.body && within(x, lo, hi));
+      if (smallsOk && !c0.up && c0.c < lo && c0.body >= 0.4 * c4.range) out.push({ name: 'Falling Three Methods', dir: 'SELL' });
+    }
+  }
   return out;
 }
 // Cek gerbang pola: true bila ada pola candlestick yang cocok arah `dir` dalam `win` candle terakhir (termasuk candle sekarang) pada `bars`.
@@ -845,4 +910,4 @@ async function history(store, id) {
   const cfg = await getCfg(store), st = await getState(store), P = cfg.profiles[id]; if (!P) return { id, error: 'varian tidak dikenal' };
   return { id, name: P.name, desc: P.desc, fwd: st.fwd || null, open: (st.open[id] || []).map(p => ({ s: p.s, dir: p.dir, entry: p.entry, sl: p.sl, tp: p.tp, since: p.t0, price: (st.last[p.s] || {}).price != null ? (st.last[p.s] || {}).price : null })), trades: (st.trades[id] || []).slice(0, 200) };
 }
-module.exports = { history, PROFILES, getCfg, getState, runLab, summary, setConfig, reset, stepProfile, stepFlip, stepTrend, stepMtf, stepAdapt, stepMacd, evalMacd, stats, fresh, costOf, liveCapable };
+module.exports = { history, PROFILES, getCfg, getState, runLab, summary, setConfig, reset, stepProfile, stepFlip, stepTrend, stepMtf, stepAdapt, stepMacd, evalMacd, stats, fresh, costOf, liveCapable, candlePatterns, patternOk };
