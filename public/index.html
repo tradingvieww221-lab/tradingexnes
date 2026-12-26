@@ -799,8 +799,8 @@ function ccExpoMatrix(accs){const perAcc={},syms=new Set();
  const mx=Math.max(1,...symList.flatMap(s=>accs.map(a=>(perAcc[a.login][s]||{}).n||0)));
  const head=accs.map((a,i)=>`<th style="padding:4px 6px;font-size:10px;font-weight:700;color:${CCC[i%CCC.length]};white-space:nowrap">${esc((a.name||String(a.login)).slice(0,10))}</th>`).join('');
  const body=symList.map(s=>{
-  const cells=accs.map(a=>{const o=perAcc[a.login][s];const v=o?o.n:0,t=v/mx,bg=v?`rgba(56,189,248,${(0.14+t*0.6).toFixed(2)})`:'transparent',col=v&&o.pr<0?'var(--dn)':v?'var(--up)':'var(--mu)';
-   return`<td style="text-align:center;padding:7px 5px;background:${bg};border-radius:5px;font-size:11.5px;font-weight:${v?700:400};color:${v?col:'inherit'}" title="${v?v+'x, P/L berjalan '+ccSg(Math.round(o.pr)):'tidak ada posisi'}">${v||'·'}</td>`}).join('');
+  const cells=accs.map(a=>{const o=perAcc[a.login][s];const v=o?o.n:0,t=v/mx,bg=v?`rgba(56,189,248,${(0.14+t*0.6).toFixed(2)})`:'transparent',col=v&&o.pr<0?'var(--dn)':v?'var(--up)':'var(--mu)',pl=v?ccSg(Math.round(o.pr)):'';
+   return`<td style="text-align:center;padding:6px 5px;background:${bg};border-radius:5px" title="${v?v+'x, P/L berjalan '+pl:'tidak ada posisi'}">${v?`<div style="font-size:11.5px;font-weight:700;color:${col}">${v>1?v+'× ':''}${pl}</div>`:'<span style="color:inherit">·</span>'}</td>`}).join('');
   return`<tr><td style="padding:5px 6px;font-size:11.5px;font-weight:700;white-space:nowrap">${symHTML(s)}</td>${cells}</tr>`}).join('');
  return`<div style="overflow-x:auto"><table style="width:100%;border-collapse:separate;border-spacing:3px"><tr><th></th>${head}</tr>${body}</table></div>`}
 function ccReadyPill(a){const r=a.readiness;if(!r)return`<span class="pill off">–</span>`;const c=r.verdict==='SIAP'?'ok':r.verdict==='LAYAK DICOBA'?'warn':r.verdict==='TIDAK DISARANKAN'?'bad':'off';return`<span class="pill ${c}" title="${esc(r.checks.map(x=>(x.ok===true?'✓ ':x.ok===false?'✗ ':'? ')+x.label).join('\n'))}">${r.verdict==='DATA KURANG'?r.n+'/30 trade':r.verdict}</span>`}
