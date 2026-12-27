@@ -103,6 +103,36 @@ details.sec:not([open]){background:rgba(255,255,255,.015)}
 /* ===== Tombol & tema terang ===== */
 .themeBtn{padding:8px 10px;font-size:15px;line-height:1;border-radius:11px;cursor:pointer}
 .themeBtn:hover{border-color:var(--ac)}
+/* ===== Pilihan konfigurasi tampilan: Otomatis / HP / PC ===== */
+.vwSw{display:flex;gap:2px;padding:3px;border:1px solid var(--bd);border-radius:11px;background:rgba(255,255,255,.03)}
+.vwSw button{padding:6px 9px;font-size:12px;border-radius:8px;border:none;background:transparent;color:var(--mu);cursor:pointer;white-space:nowrap}
+.vwSw button.on{background:var(--ac);color:#fff;font-weight:700}
+.vwSw button:not(.on):hover{color:var(--tx)}
+/* -- paksa tata letak HP (ponsel: ringkas 1-2 kolom) di layar berapa pun -- */
+html[data-view="hp"] .g2{grid-template-columns:1fr!important}
+html[data-view="hp"] .p{font-size:26px!important}
+html[data-view="hp"] .plan2{grid-template-columns:repeat(2,1fr)!important}
+html[data-view="hp"] .top h1{font-size:17px!important}
+html[data-view="hp"] .ccK{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html[data-view="hp"] .ccG{grid-template-columns:1fr!important}
+html[data-view="hp"] #ccRail .rp{display:none!important}
+html[data-view="hp"] #ccRail .rt{display:block!important}
+html[data-view="hp"] .ccPk{padding:0!important}
+html[data-view="hp"] .ccPkM{max-height:100vh!important;height:100%!important;border-radius:0!important}
+html[data-view="hp"] table{font-size:11.5px!important}
+html[data-view="hp"] .sec summary{padding:10px 12px!important}
+/* -- paksa tata letak PC (desktop: lebar, padat, banyak kolom) di layar berapa pun -- */
+html[data-view="pc"] .g2{grid-template-columns:1.2fr 1fr!important}
+html[data-view="pc"] .p{font-size:24px!important}
+html[data-view="pc"] .plan2{grid-template-columns:repeat(4,1fr)!important}
+html[data-view="pc"] .top h1{font-size:19px!important}
+html[data-view="pc"] .ccK{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+html[data-view="pc"] .ccG{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)!important}
+html[data-view="pc"] #ccRail .rp{display:flex!important}
+html[data-view="pc"] #ccRail .rt{display:none!important}
+html[data-view="pc"] .ccPk{padding:14px!important}
+html[data-view="pc"] .ccPkM{max-height:92vh!important;height:auto!important;border-radius:14px!important}
+html[data-view="pc"] table{font-size:12.5px!important}
 html[data-theme="light"]{color-scheme:light}
 html[data-theme="light"] :root,html[data-theme="light"]{--bg:#eef1fb;--cd:#ffffff;--tx:#141b33;--mu:#5c6684;--bd:#d7deee;--ac:#0b78c9;--up:#0a9b63;--dn:#e0304a;--wa:#b4790a;--so:#f2f4fc}
 html[data-theme="light"] body{background:radial-gradient(900px 440px at 10% -5%,#c9d6ff77,transparent),radial-gradient(760px 420px at 100% 0,#bfe6ff77,transparent),var(--bg)}
@@ -203,7 +233,7 @@ html[data-theme="light"] .pl{background:linear-gradient(160deg,#0b78c91a,var(--c
 .ccPkM footer{padding:10px 16px;border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px}
 @media(max-width:640px){.ccPk{padding:0}.ccPkM{max-height:100vh;height:100%;border-radius:0}}
 </style><script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script></head><body><div class="w">
-<header class="top"><div class="brand"><div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><div><h1>Trading AI Monitor</h1><div class="mu">Forex &amp; saham · harga hampir realtime · rencana AI diperiksa kode</div></div></div><div class="hr"><div class="ses" id="ses"></div><div class="clk" id="clk"></div><button id="themeBtn" class="themeBtn" title="Ganti tampilan gelap/terang">🌙</button></div></header>
+<header class="top"><div class="brand"><div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><div><h1>Trading AI Monitor</h1><div class="mu">Forex &amp; saham · harga hampir realtime · rencana AI diperiksa kode</div></div></div><div class="hr"><div class="ses" id="ses"></div><div class="clk" id="clk"></div><div class="vwSw" id="vwSw" title="Paksa konfigurasi tampilan, lepas dari lebar layar sebenarnya"><button data-vw="auto">Otomatis</button><button data-vw="hp">📱 HP</button><button data-vw="pc">🖥️ PC</button></div><button id="themeBtn" class="themeBtn" title="Ganti tampilan gelap/terang">🌙</button></div></header>
 <section id="cc" class="ownerOnly" style="display:none"></section>
 <div class="bar panel"><button id="t-forex" class="on">Forex</button><button id="t-saham">Saham</button>
 <span class="mu">Acuan</span><select id="hv" title="Timeframe acuan: tren, zona, alert"><option selected>1h</option><option>2h</option><option>4h</option><option>1day</option></select><span class="mu">Entry</span><select id="iv" title="Timeframe entry"><option>5min</option><option selected>15min</option><option>30min</option></select>
@@ -232,6 +262,9 @@ const L=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){retur
 function applyTheme(t){document.documentElement.setAttribute('data-theme',t);const b=document.getElementById('themeBtn');if(b)b.textContent=t==='light'?'☀️':'🌙'}
 applyTheme(L('theme','dark'));
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('themeBtn');if(b)b.onclick=()=>{const cur=L('theme','dark'),nxt=cur==='light'?'dark':'light';S('theme',nxt);applyTheme(nxt)}});
+function applyView(v){document.documentElement.setAttribute('data-view',v);document.querySelectorAll('#vwSw button').forEach(b=>b.classList.toggle('on',b.dataset.vw===v))}
+applyView(L('viewMode','auto'));
+document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#vwSw button').forEach(b=>b.onclick=()=>{S('viewMode',b.dataset.vw);applyView(b.dataset.vw)})});
 let tab='forex',wl=L('wl',{forex:{'EUR/USD':1,'GBP/USD':1,'USD/JPY':1,'XAU/USD':1},saham:{AAPL:1,NVDA:1,MSFT:0,TSLA:0}}),data={},tm,tgt,seen={},twSyncing=false,twInitialized=false;
 const symKey=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 function activeWatchSymbols(){const a=[];Object.keys(wl).forEach(t=>Object.keys(wl[t]||{}).forEach(s=>{if(wl[t][s])a.push({s,a:t})}));const seen=new Set();return a.filter(x=>{const k=symKey(x.s);if(!k||seen.has(k))return false;seen.add(k);return true}).slice(0,6)}
